@@ -146,7 +146,17 @@ module RemoteFiles
         end
       end
 
-      raise exceptions.first if exceptions.size == stores.size # they all failed
+      if file.options[:exceptions_fix_enabled]
+        # If all attempted deletions failed and at least one of them was not a NotFoundError, raise
+        # that error. Otherwise, if there was at least one successful deletion, or all deletions failed
+        # and were NotFoundErrors, return success
+        if exceptions.size == stores.size
+          unexpected_error = exceptions.detect { |exception| !exception.is_a?(NotFoundError)}
+          raise unexpected_error if unexpected_error
+        end
+      else
+        raise exceptions.first if exceptions.size == stores.size # they all failed
+      end
 
       true
     end
@@ -161,7 +171,7 @@ module RemoteFiles
         Concurrent::Promises.future_on(pool) do
           begin
             store.delete!(file.identifier)
-          rescue NotFoundError => e
+          rescue StandardError => e
             e
           end
         end
