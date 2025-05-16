@@ -58,6 +58,7 @@ module RemoteFiles
       block.call(store) if block_given?
 
       store[:read_only] = options[:read_only] if options.key?(:read_only)
+      store[:read_delete_only] = options[:read_delete_only] if options.key?(:read_delete_only)
 
       if options[:primary]
         @stores.unshift(store)
@@ -84,6 +85,11 @@ module RemoteFiles
 
     def read_write_stores
       stores.reject {|s| s.read_only?}
+      stores.reject {|s| s.read_delete_only?}
+    end
+
+    def read_delete_only_stores
+      stores.select {|s| s.read_delete_only?}
     end
 
     def lookup_store(store_identifier)
